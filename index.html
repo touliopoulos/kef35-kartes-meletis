@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Κάρτες Μελέτης: Ο Πύρρος</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .perspective { perspective: 1000px; }
+        .flip-card-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+        .flipped { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back {
+            backface-visibility: hidden;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            padding: 2rem; border-radius: 1rem; text-align: center;
+        }
+        .flip-card-back { transform: rotateY(180deg); }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen flex flex-col items-center py-10 px-4 font-sans">
+
+    <div class="max-w-md w-full">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">Ο Πύρρος της Ηπείρου</h1>
+            <p class="text-slate-600">Διαδραστικές Κάρτες Μελέτης για παιδιά 10 ετών</p>
+            <div class="mt-4 bg-white rounded-full h-2 w-full overflow-hidden border border-slate-200">
+                <div id="progress-bar" class="bg-blue-500 h-full transition-all duration-300" style="width: 6.66%"></div>
+            </div>
+            <p class="text-sm mt-2 text-slate-500 font-medium">Κάρτα <span id="current-index">1</span> από 15</p>
+        </header>
+
+        <div class="perspective h-80 w-full mb-8">
+            <div id="card-inner" class="flip-card-inner relative w-full h-full shadow-xl rounded-xl" onclick="toggleFlip()">
+                <!-- Front -->
+                <div class="flip-card-front bg-white border-4 border-blue-500">
+                    <div>
+                        <span class="text-xs font-bold text-blue-500 uppercase tracking-widest mb-4 block">Ερώτηση</span>
+                        <p id="question-text" class="text-xl md:text-2xl font-semibold text-slate-800 leading-tight"></p>
+                        <p class="mt-6 text-sm text-slate-400 animate-pulse">Κάνε κλικ για την απάντηση</p>
+                    </div>
+                </div>
+                <!-- Back -->
+                <div class="flip-card-back bg-blue-500 text-white">
+                    <div>
+                        <span class="text-xs font-bold text-blue-100 uppercase tracking-widest mb-4 block">Απάντηση</span>
+                        <p id="answer-text" class="text-lg md:text-xl font-medium leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-between items-center gap-4">
+            <button onclick="prevCard()" id="prev-btn" class="flex-1 bg-white border border-slate-300 py-3 rounded-lg font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                Προηγούμενη
+            </button>
+            <button onclick="nextCard()" id="next-btn" class="flex-1 bg-blue-600 py-3 rounded-lg font-semibold text-white hover:bg-blue-700 shadow-md transition-colors">
+                Επόμενη
+            </button>
+        </div>
+
+        <button onclick="resetGame()" class="mt-8 w-full text-slate-400 hover:text-slate-600 text-sm font-medium underline">
+            Επαναφορά από την αρχή
+        </button>
+    </div>
+
+    <script>
+        const cards = [
+            { q: "Ποια περιοχή της Ελλάδας άρχισε να παίζει σημαντικό ρόλο τον 3ο αιώνα π.Χ.;", a: "Η Ήπειρος." },
+            { q: "Ποια ήταν η πρωτεύουσα του κράτους που δημιούργησε ο Πύρρος;", a: "Η Αμβρακία." },
+            { q: "Με τι είδους κτίρια στόλισε ο Πύρρος τις νέες πόλεις που ίδρυσε;", a: "Τις στόλισε με ναούς και θέατρα." },
+            { q: "Σε ποιους τομείς έστρεψε το ενδιαφέρον των κατοίκων εκτός από την κτηνοτροφία;", a: "Στη γεωργία και το εμπόριο." },
+            { q: "Προς ποια κατεύθυνση θέλησε ο Πύρρος να μεγαλώσει το κράτος του;", a: "Θέλησε να εκστρατεύσει στη Δύση." },
+            { q: "Ποιοι ζήτησαν τη βοήθεια του Πύρρου για να προστατευτούν από τους Ρωμαίους;", a: "Οι κάτοικοι του Τάραντα." },
+            { q: "Ποιο ιδιαίτερο 'όπλο' χρησιμοποίησε ο Πύρρος στην Ιταλία εκτός από στρατό και ιππικό;", a: "Τους ελέφαντες." },
+            { q: "Πότε αποβιβάστηκε ο Πύρρος στην Ιταλία;", a: "Το 280 π.Χ." },
+            { q: "Τι σημαίνει η φράση 'Πύρρεια νίκη';", a: "Σημαίνει μια νίκη που επιτυγχάνεται με πάρα πολλές απώλειες (θυσίες)." },
+            { q: "Γιατί αναγκάστηκε ο Πύρρος να γυρίσει τελικά στην πατρίδα του από την Ιταλία;", a: "Γιατί την τρίτη φορά που πολέμησε τους Ρωμαίους, νικήθηκε." },
+            { q: "Γιατί ο Πύρρος στράφηκε προς τη Σπάρτη μετά την επιστροφή του;", a: "Για να βοηθήσει τον Κλεώνυμο να γίνει βασιλιάς της Σπάρτης." },
+            { q: "Πώς κατάφεραν οι γυναίκες της Σπάρτης να προστατέψουν την πόλη τους τη νύχτα;", a: "Έσκαψαν και ύψωσαν ένα χωμάτινο τείχος." },
+            { q: "Τι έκανε ο Πύρρος μετά την ηρωική αντίσταση των Σπαρτιατών;", a: "Εγκατέλειψε την προσπάθεια και έφυγε." },
+            { q: "Πού και πότε σκοτώθηκε ο Πύρρος;", a: "Σκοτώθηκε στο Άργος το 272 π.Χ. κατά τη διάρκεια μιας σύγκρουσης." },
+            { q: "Ποιοι άρχισαν να απειλούν την Ελλάδα μετά τον θάνατο του Πύρρου;", a: "Οι Ρωμαίοι." }
+        ];
+
+        let currentIndex = 0;
+        let isFlipped = false;
+
+        const cardInner = document.getElementById('card-inner');
+        const questionText = document.getElementById('question-text');
+        const answerText = document.getElementById('answer-text');
+        const currentIndexEl = document.getElementById('current-index');
+        const progressBar = document.getElementById('progress-bar');
+        const prevBtn = document.getElementById('prev-btn');
+
+        function updateUI() {
+            isFlipped = false;
+            cardInner.classList.remove('flipped');
+            
+            setTimeout(() => {
+                questionText.innerText = cards[currentIndex].q;
+                answerText.innerText = cards[currentIndex].a;
+                currentIndexEl.innerText = currentIndex + 1;
+                progressBar.style.width = ((currentIndex + 1) / cards.length * 100) + '%';
+                prevBtn.disabled = currentIndex === 0;
+            }, isFlipped ? 300 : 0);
+        }
+
+        function toggleFlip() {
+            isFlipped = !isFlipped;
+            if (isFlipped) {
+                cardInner.classList.add('flipped');
+            } else {
+                cardInner.classList.remove('flipped');
+            }
+        }
+
+        function nextCard() {
+            if (currentIndex < cards.length - 1) {
+                currentIndex++;
+                updateUI();
+            } else {
+                alert("Συγχαρητήρια! Ολοκλήρωσες όλες τις κάρτες!");
+            }
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateUI();
+            }
+        }
+
+        function resetGame() {
+            currentIndex = 0;
+            updateUI();
+        }
+
+        // Initialize
+        updateUI();
+    </script>
+</body>
+</html>
